@@ -1,0 +1,51 @@
+name: yajinshield
+description: 押金盾 · 租房交接留证 — Open-source offline-first rental move-in/move-out inspection app in Flutter (Android, iOS, Windows, macOS, Linux, Web).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Local persistence & filesystem
+  shared_preferences: ^2.3.5
+  path_provider: ^2.1.5
+
+  # Media & file pickers
+  image_picker: ^1.1.2
+  file_picker: ^8.3.7
+
+  # Handwritten signature canvas
+  signature: ^5.5.0
+
+  # A4 PDF generation & print/share
+  pdf: ^3.11.3
+  printing: ^5.14.12
+
+  # Formatting & IDs
+  intl: ^0.20.2
+  uuid: ^4.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/
+  # Optional offline CJK font for 100% offline PDF export:
+  # Place NotoSansSC-Regular.ttf in assets/fonts/ and uncomment below.
+  # fonts:
+  #   - family: NotoSansSC
+  #     fonts:
+  #       - asset: assets/fonts/NotoSansSC-Regular.ttf

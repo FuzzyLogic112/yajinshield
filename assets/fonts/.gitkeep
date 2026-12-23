@@ -1,0 +1,3 @@
+# Optional Offline CJK Font Directory
+# To enable 100% offline Chinese PDF export without downloading from Google Fonts,
+# place NotoSansSC-Regular.ttf here and uncomment the fonts section in pubspec.yaml.
