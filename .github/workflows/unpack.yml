@@ -7,7 +7,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
 jobs:
   unpack:
     runs-on: ubuntu-latest
@@ -15,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Unpack project files from UTF-8 bundle
+      - name: Unpack non-workflow project files
         run: |
           python3 - << 'PYEOF'
           import json, pathlib
@@ -23,13 +22,17 @@ jobs:
           if not bundle.exists():
               raise SystemExit("yajinshield_bundle.txt not found")
           data = json.loads(bundle.read_text(encoding="utf-8"))
+          count = 0
           for rel, content in data.items():
+              if rel.startswith(".github/workflows/"):
+                  continue
               dest = pathlib.Path(rel)
               dest.parent.mkdir(parents=True, exist_ok=True)
               dest.write_text(content, encoding="utf-8")
-          print(f"Extracted {len(data)} files")
+              count += 1
+          print(f"Extracted {count} files (skipped .github/workflows/)")
           PYEOF
-          rm -f yajinshield_bundle.txt .github/workflows/unpack.yml
+          rm -f yajinshield_bundle.txt
       - name: Commit and push unpacked repository
         run: |
           git config user.name "github-actions[bot]"
@@ -37,8 +40,3 @@ jobs:
           git add -A
           git commit -m "feat: initial Flutter multi-platform release for YajinShield"
           git push origin main
-      - name: Trigger Multi-Platform Release workflow
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh workflow run release.yml --ref main
