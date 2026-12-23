@@ -30,6 +30,7 @@ class MetersKeysTab extends ConsumerWidget {
         ],
       ),
     );
+    textCtrl.dispose();
     if (result != null && result.isNotEmpty) {
       ref.read(inspectionProvider.notifier).addKey(result);
     }
@@ -42,7 +43,7 @@ class MetersKeysTab extends ConsumerWidget {
     final isLocked = report.isLocked;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
         const SectionHeader(
           title: '水电燃气抄表',

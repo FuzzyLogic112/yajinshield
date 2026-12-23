@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/inspection.dart';
 import '../theme/app_theme.dart';
+import 'frost_widgets.dart';
 
 Color conditionFg(ItemCondition c) => switch (c) {
       ItemCondition.good => AppColors.good,
@@ -32,29 +33,35 @@ class ConditionSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: 7,
+      runSpacing: 7,
       children: ItemCondition.values.map((condition) {
         final selected = condition == value;
         final fg = selected ? conditionFg(condition) : AppColors.muted;
-        final bg = selected ? conditionBg(condition) : AppColors.canvas;
-        final border = selected ? fg.withAlpha(110) : AppColors.hairline;
+        final bg = selected
+            ? conditionBg(condition)
+            : const Color(0xB8FFFFFF);
+        final border = selected
+            ? fg.withAlpha(115)
+            : AppColors.hairline.withAlpha(200);
 
-        return InkWell(
-          borderRadius: BorderRadius.circular(6),
+        return SpringPress(
+          enabled: enabled,
           onTap: enabled ? () => onChanged(condition) : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6.5),
             decoration: BoxDecoration(
               color: bg,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(99),
               border: Border.all(color: border, width: 1),
             ),
             child: Text(
               condition.label,
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: enabled ? fg : AppColors.subtle,
               ),
             ),
@@ -76,16 +83,17 @@ class ConditionBadge extends StatelessWidget {
     final fg = conditionFg(condition);
     final bg = conditionBg(condition);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: fg.withAlpha(55), width: 0.8),
       ),
       child: Text(
         prefix == null ? condition.label : '$prefix: ${condition.label}',
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
           color: fg,
         ),
       ),

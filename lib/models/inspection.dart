@@ -4,6 +4,13 @@ import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
 
+int _asInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim()) ?? fallback;
+  return fallback;
+}
+
 enum InspectionMode {
   moveIn,
   moveOut;
@@ -264,8 +271,8 @@ class KeyItem {
   factory KeyItem.fromJson(Map<String, dynamic> json) => KeyItem(
         id: json['id'] as String? ?? _uuid.v4(),
         name: json['name'] as String? ?? '',
-        moveInCount: json['moveInCount'] as int? ?? 0,
-        moveOutCount: json['moveOutCount'] as int? ?? 0,
+        moveInCount: _asInt(json['moveInCount']),
+        moveOutCount: _asInt(json['moveOutCount']),
         note: json['note'] as String? ?? '',
       );
 }
@@ -277,6 +284,10 @@ class PhotoAttachment {
     required this.timestampIso,
     required this.stage,
     this.caption = '',
+    this.mimeType = '',
+    this.byteSize = 0,
+    this.width,
+    this.height,
   });
 
   final String id;
@@ -284,6 +295,10 @@ class PhotoAttachment {
   final String timestampIso;
   final InspectionMode stage;
   final String caption;
+  final String mimeType;
+  final int byteSize;
+  final int? width;
+  final int? height;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -291,6 +306,10 @@ class PhotoAttachment {
         'timestampIso': timestampIso,
         'stage': stage.name,
         'caption': caption,
+        if (mimeType.isNotEmpty) 'mimeType': mimeType,
+        if (byteSize > 0) 'byteSize': byteSize,
+        if (width != null) 'width': width,
+        if (height != null) 'height': height,
       };
 
   factory PhotoAttachment.fromJson(Map<String, dynamic> json) =>
@@ -300,6 +319,10 @@ class PhotoAttachment {
         timestampIso: json['timestampIso'] as String? ?? '',
         stage: InspectionMode.fromJson(json['stage'] as String?),
         caption: json['caption'] as String? ?? '',
+        mimeType: json['mimeType'] as String? ?? '',
+        byteSize: _asInt(json['byteSize']),
+        width: json['width'] == null ? null : _asInt(json['width']),
+        height: json['height'] == null ? null : _asInt(json['height']),
       );
 }
 
@@ -371,7 +394,8 @@ class InspectionItem {
         moveInNote: json['moveInNote'] as String? ?? '',
         moveOutNote: json['moveOutNote'] as String? ?? '',
         photos: (json['photos'] as List<dynamic>? ?? const [])
-            .map((e) => PhotoAttachment.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .map(PhotoAttachment.fromJson)
             .toList(),
       );
 }
@@ -411,7 +435,8 @@ class RoomSection {
         id: json['id'] as String? ?? _uuid.v4(),
         name: json['name'] as String? ?? '',
         items: (json['items'] as List<dynamic>? ?? const [])
-            .map((e) => InspectionItem.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .map(InspectionItem.fromJson)
             .toList(),
       );
 }
@@ -524,6 +549,23 @@ class InspectionReport {
             sum + r.items.fold(0, (itemSum, i) => itemSum + i.photos.length),
       );
 
+  /// Estimates serialized UTF-8 byte footprint for live storage quota feedback.
+  int get estimatedStorageBytes {
+    int total = 1024; // metadata/structure overhead
+    for (final room in rooms) {
+      total += 128;
+      for (final item in room.items) {
+        total += 192 + item.moveInNote.length * 3 + item.moveOutNote.length * 3;
+        for (final p in item.photos) {
+          total += p.base64Data.length + 160;
+        }
+      }
+    }
+    total += (signatures.landlordPngBase64?.length ?? 0);
+    total += (signatures.tenantPngBase64?.length ?? 0);
+    return total;
+  }
+
   List<KeyItem> get missingKeys =>
       keys.where((k) => k.moveOutCount < k.moveInCount).toList();
 
@@ -571,7 +613,7 @@ class InspectionReport {
   factory InspectionReport.fromJson(Map<String, dynamic> json) =>
       InspectionReport(
         id: json['id'] as String? ?? _uuid.v4(),
-        schemaVersion: json['schemaVersion'] as int? ?? 1,
+        schemaVersion: _asInt(json['schemaVersion'], 1),
         mode: InspectionMode.fromJson(json['mode'] as String?),
         isLocked: json['isLocked'] as bool? ?? false,
         updatedAt: json['updatedAt'] as String? ?? '',
@@ -579,13 +621,16 @@ class InspectionReport {
           (json['meta'] as Map<String, dynamic>?) ?? const {},
         ),
         meters: (json['meters'] as List<dynamic>? ?? const [])
-            .map((e) => UtilityMeter.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .map(UtilityMeter.fromJson)
             .toList(),
         keys: (json['keys'] as List<dynamic>? ?? const [])
-            .map((e) => KeyItem.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .map(KeyItem.fromJson)
             .toList(),
         rooms: (json['rooms'] as List<dynamic>? ?? const [])
-            .map((e) => RoomSection.fromJson(e as Map<String, dynamic>))
+            .whereType<Map<String, dynamic>>()
+            .map(RoomSection.fromJson)
             .toList(),
         signatures: SignatureRecord.fromJson(
           (json['signatures'] as Map<String, dynamic>?) ?? const {},

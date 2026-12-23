@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -8,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../models/inspection.dart';
+import 'media_validator.dart';
 
 class PdfFontResolution {
   const PdfFontResolution({
@@ -28,11 +28,13 @@ class PdfGenerationResult {
     required this.bytes,
     required this.fontSource,
     required this.usedFallbackFont,
+    this.skippedPhotos = 0,
   });
 
   final Uint8List bytes;
   final String fontSource;
   final bool usedFallbackFont;
+  final int skippedPhotos;
 }
 
 class PdfService {
@@ -95,12 +97,13 @@ class PdfService {
     final worsened = report.worsenedItems;
     final missingKeys = report.missingKeys;
 
-    const ink = PdfColor.fromInt(0xFF181818);
-    const muted = PdfColor.fromInt(0xFF6A6A6A);
-    const hairline = PdfColor.fromInt(0xFFE5E5E7);
-    const surface = PdfColor.fromInt(0xFFF7F7F8);
-    const accent = PdfColor.fromInt(0xFF0066CC);
-    const danger = PdfColor.fromInt(0xFFC9342B);
+    const ink = PdfColor.fromInt(0xFF171C24);
+    const muted = PdfColor.fromInt(0xFF5A606D);
+    const hairline = PdfColor.fromInt(0xFFDCD3D8);
+    const surface = PdfColor.fromInt(0xFFFBF6F8);
+    const accent = PdfColor.fromInt(0xFFB85D78);
+    const danger = PdfColor.fromInt(0xFFA83A52);
+    int skippedPhotos = 0;
 
     doc.addPage(
       pw.MultiPage(
@@ -352,11 +355,31 @@ class PdfService {
                             runSpacing: 8,
                             children: item.photos.map((photo) {
                               pw.MemoryImage? memImg;
-                              try {
-                                memImg = pw.MemoryImage(base64Decode(photo.base64Data));
-                              } catch (_) {
-                                memImg = null;
+                              String? skipReason;
+                              final rawBytes = MediaValidator.safeBase64Decode(photo.base64Data);
+                              if (rawBytes == null) {
+                                skipReason = '数据损坏';
+                              } else {
+                                final fmt = MediaValidator.detectFormat(rawBytes);
+                                final intact = fmt == DetectedImageFormat.jpeg
+                                    ? MediaValidator.isJpegIntact(rawBytes)
+                                    : fmt == DetectedImageFormat.png
+                                        ? MediaValidator.isPngIntact(rawBytes)
+                                        : false;
+                                if (!fmt.isPdfSafe) {
+                                  skipReason = '不支持(${fmt.label})';
+                                } else if (!intact) {
+                                  skipReason = '文件截断';
+                                } else {
+                                  try {
+                                    memImg = pw.MemoryImage(rawBytes);
+                                  } catch (_) {
+                                    memImg = null;
+                                    skipReason = '解码失败';
+                                  }
+                                }
                               }
+                              if (memImg == null) skippedPhotos++;
                               final ts = photo.timestampIso.replaceFirst('T', ' ').split('.').first;
                               return pw.Container(
                                 width: 120,
@@ -368,7 +391,19 @@ class PdfService {
                                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                                   children: [
                                     if (memImg != null)
-                                      pw.Image(memImg, height: 76, fit: pw.BoxFit.cover),
+                                      pw.Image(memImg, height: 76, fit: pw.BoxFit.cover)
+                                    else
+                                      pw.Container(
+                                        height: 76,
+                                        width: double.infinity,
+                                        color: surface,
+                                        alignment: pw.Alignment.center,
+                                        child: pw.Text(
+                                          '图片未嵌入\n${skipReason ?? '格式不兼容'}',
+                                          textAlign: pw.TextAlign.center,
+                                          style: const pw.TextStyle(fontSize: 6.5, color: danger),
+                                        ),
+                                      ),
                                     pw.SizedBox(height: 3),
                                     pw.Text(
                                       '${item.name} · ${photo.stage.label}',
@@ -427,6 +462,7 @@ class PdfService {
       bytes: bytes,
       fontSource: fonts.sourceLabel,
       usedFallbackFont: fonts.usedFallback,
+      skippedPhotos: skippedPhotos,
     );
   }
 
@@ -488,9 +524,12 @@ class PdfService {
     required PdfColor muted,
   }) {
     pw.MemoryImage? image;
-    if (pngBase64 != null && pngBase64.isNotEmpty) {
+    final sigBytes = MediaValidator.safeBase64Decode(pngBase64);
+    if (sigBytes != null &&
+        MediaValidator.detectFormat(sigBytes).isPdfSafe &&
+        (MediaValidator.isPngIntact(sigBytes) || MediaValidator.isJpegIntact(sigBytes))) {
       try {
-        image = pw.MemoryImage(base64Decode(pngBase64));
+        image = pw.MemoryImage(sigBytes);
       } catch (_) {
         image = null;
       }

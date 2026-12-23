@@ -21,7 +21,7 @@ class OverviewTab extends ConsumerWidget {
     final isLocked = report.isLocked;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
         // Top status summary band
         HairlineCard(

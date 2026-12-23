@@ -26,6 +26,9 @@ dependencies:
   # Handwritten signature canvas
   signature: ^5.5.0
 
+  # Pure-Dart cross-platform image compression, EXIF baking & transcoding
+  image: ^4.3.0
+
   # A4 PDF generation & print/share
   pdf: ^3.11.3
   printing: ^5.14.3

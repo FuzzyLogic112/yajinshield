@@ -1,35 +1,38 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'frost_widgets.dart';
 
-/// Flat 1px hairline container preserving the 90/10 monochrome Apple-Linear aesthetic.
+/// Frosted liquid-glass card container matching the Rose Mist × Arctic Graphite theme.
+/// Preserves the original class name & parameters for seamless compatibility.
 class HairlineCard extends StatelessWidget {
   const HairlineCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.backgroundColor = AppColors.canvas,
-    this.borderColor = AppColors.hairline,
-    this.radius = 10,
+    this.backgroundColor,
+    this.borderColor,
+    this.radius = 18,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color backgroundColor;
-  final Color borderColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor, width: 1),
+      child: FrostSurface(
+        padding: padding,
+        radius: radius,
+        blurSigma: 14,
+        fillColor: backgroundColor ?? AppColors.glassFill,
+        borderColor: borderColor ?? AppColors.glassRim,
+        child: child,
       ),
-      child: child,
     );
   }
 }

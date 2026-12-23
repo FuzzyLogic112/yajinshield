@@ -1,39 +1,61 @@
 import 'package:flutter/material.dart';
 
-/// DESIGN.md / Apple-Linear inspired 90/10 monochrome design tokens.
-/// Pure surfaces, hairline dividers, crisp ink hierarchy, single #0066CC accent.
+/// Rose Mist × Arctic Graphite (玫瑰冰雾 × 深海石墨) Liquid Glass design tokens.
+/// Ambient mist canvas, translucent frosted cards, graphite depth, rose-quartz accent.
 abstract final class AppColors {
-  static const Color canvas = Color(0xFFFFFFFF);
-  static const Color surface = Color(0xFFF7F7F8);
-  static const Color ink = Color(0xFF181818);
-  static const Color muted = Color(0xFF6A6A6A);
-  static const Color subtle = Color(0xFF8E8E93);
-  static const Color hairline = Color(0xFFE5E5E7);
-  static const Color accent = Color(0xFF0066CC);
-  static const Color accentSoft = Color(0xFFEBF3FC);
+  // Ambient Mist Canvas
+  static const Color mistTop = Color(0xFFF5EDF1);
+  static const Color mistMid = Color(0xFFFBF6F8);
+  static const Color mistBottom = Color(0xFFE6DCE2);
 
-  // Restrained semantic states strictly for inspection ratings & dispute alerts
-  static const Color good = Color(0xFF1F7A4C);
-  static const Color goodSoft = Color(0xFFEEF7F2);
-  static const Color worn = Color(0xFF9A6700);
-  static const Color wornSoft = Color(0xFFFDF5E6);
-  static const Color damaged = Color(0xFFC9342B);
-  static const Color damagedSoft = Color(0xFFFDEEEE);
-  static const Color na = Color(0xFF6A6A6A);
-  static const Color naSoft = Color(0xFFF2F2F4);
+  // Core Surfaces & Glass Rims
+  static const Color canvas = Color(0xE8FFFFFF);
+  static const Color surface = Color(0xFFF5EDF1);
+  static const Color glassFill = Color(0xB8FFFFFF);
+  static const Color glassFillStrong = Color(0xD8FFFFFF);
+  static const Color glassRim = Color(0xCCFFFFFF);
+
+  // Arctic Graphite Ink Hierarchy
+  static const Color ink = Color(0xFF171C24);
+  static const Color graphiteLight = Color(0xFF2D3644);
+  static const Color muted = Color(0xFF5A606D);
+  static const Color subtle = Color(0xFF838996);
+  static const Color hairline = Color(0xFFDCD3D8);
+
+  // Rose-Quartz Accent
+  static const Color accent = Color(0xFFB85D78);
+  static const Color roseQuartz = Color(0xFFB85D78);
+  static const Color accentSoft = Color(0xFFF6E6EC);
+
+  // Graphite Gradient for primary buttons & emblem
+  static const LinearGradient graphiteGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [graphiteLight, ink],
+  );
+
+  // Frosted Semantic Status Pills (Jade Mist / Warm Sand / Muted Rose)
+  static const Color good = Color(0xFF2A6F57);
+  static const Color goodSoft = Color(0xFFE5F2EC);
+  static const Color worn = Color(0xFF9A6522);
+  static const Color wornSoft = Color(0xFFF8EFE0);
+  static const Color damaged = Color(0xFFA83A52);
+  static const Color damagedSoft = Color(0xFFF9E6EA);
+  static const Color na = Color(0xFF5A606D);
+  static const Color naSoft = Color(0xFFEDE8EB);
 }
 
 abstract final class AppTheme {
   static ThemeData light() {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.accent,
+      primary: AppColors.ink,
       onPrimary: Colors.white,
-      secondary: AppColors.ink,
+      secondary: AppColors.accent,
       onSecondary: Colors.white,
       error: AppColors.damaged,
       onError: Colors.white,
-      surface: AppColors.canvas,
+      surface: AppColors.mistMid,
       onSurface: AppColors.ink,
       outline: AppColors.hairline,
     );
@@ -41,8 +63,8 @@ abstract final class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.surface,
-      dividerColor: AppColors.hairline,
+      scaffoldBackgroundColor: Colors.transparent,
+      dividerColor: AppColors.hairline.withAlpha(190),
       fontFamilyFallback: const [
         'PingFang SC',
         'Hiragino Sans GB',
@@ -54,7 +76,7 @@ abstract final class AppTheme {
 
     return base.copyWith(
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: Color(0xB8FBF6F8),
         foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -64,60 +86,61 @@ abstract final class AppTheme {
           color: AppColors.ink,
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.2,
+          letterSpacing: -0.25,
         ),
         shape: Border(
-          bottom: BorderSide(color: AppColors.hairline, width: 1),
+          bottom: BorderSide(color: Color(0x80FFFFFF), width: 1),
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.hairline,
+      dividerTheme: DividerThemeData(
+        color: AppColors.hairline.withAlpha(180),
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.canvas,
+        fillColor: const Color(0xB8FFFFFF),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         labelStyle: const TextStyle(color: AppColors.muted, fontSize: 13),
         hintStyle: const TextStyle(color: AppColors.subtle, fontSize: 13),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.hairline, width: 1),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.hairline.withAlpha(220), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.accent, width: 1.2),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: AppColors.hairline, width: 1),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.hairline.withAlpha(130), width: 1),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accent,
+          backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
+            letterSpacing: -0.1,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
-          backgroundColor: AppColors.canvas,
-          side: const BorderSide(color: AppColors.hairline, width: 1),
+          backgroundColor: const Color(0xCCFFFFFF),
+          side: BorderSide(color: AppColors.hairline.withAlpha(220), width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
             fontSize: 14,
@@ -130,12 +153,20 @@ abstract final class AppTheme {
           foregroundColor: AppColors.accent,
           textStyle: const TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
+      dialogTheme: DialogTheme(
+        backgroundColor: const Color(0xF5FBF6F8),
+        elevation: 8,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.glassRim, width: 1),
+        ),
+      ),
       navigationBarTheme: const NavigationBarThemeData(
-        backgroundColor: AppColors.canvas,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         indicatorColor: AppColors.accentSoft,
         surfaceTintColor: Colors.transparent,
@@ -144,7 +175,7 @@ abstract final class AppTheme {
         backgroundColor: AppColors.ink,
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

@@ -1,12 +1,14 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/inspection.dart';
+import '../services/media_validator.dart';
 import '../state/inspection_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/frost_widgets.dart';
 import '../widgets/hairline_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_chip.dart';
@@ -34,6 +36,7 @@ class RoomsTab extends ConsumerWidget {
         ],
       ),
     );
+    textCtrl.dispose();
     if (result != null && result.isNotEmpty) {
       ref.read(inspectionProvider.notifier).addRoom(result);
     }
@@ -63,6 +66,7 @@ class RoomsTab extends ConsumerWidget {
         ],
       ),
     );
+    textCtrl.dispose();
     if (result != null && result.isNotEmpty) {
       ref.read(inspectionProvider.notifier).addItem(room.id, result);
     }
@@ -71,16 +75,43 @@ class RoomsTab extends ConsumerWidget {
   Future<void> _attachPhoto(
     BuildContext context,
     WidgetRef ref,
+    InspectionReport report,
     String roomId,
     String itemId,
+    int itemPhotoCount,
     InspectionMode stage,
     ImageSource source,
   ) async {
     try {
       final media = ref.read(mediaServiceProvider);
-      final photo = await media.pickPhoto(source: source, stage: stage);
-      if (photo != null) {
-        ref.read(inspectionProvider.notifier).addPhoto(roomId, itemId, photo);
+      final outcome = await media.pickPhotoValidated(
+        source: source,
+        stage: stage,
+        currentItemPhotoCount: itemPhotoCount,
+        currentTotalPhotoCount: report.totalPhotos,
+        currentReportBytes: report.estimatedStorageBytes,
+      );
+      if (outcome.cancelled) return;
+      if (!context.mounted) return;
+
+      if (!outcome.isSuccess) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(outcome.errorMessage ?? '图片校验失败，无法添加'),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        return;
+      }
+
+      ref.read(inspectionProvider.notifier).addPhoto(roomId, itemId, outcome.photo!);
+      if (outcome.warnings.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('已添加，提示：${outcome.warnings.first}'),
+            duration: const Duration(seconds: 4),
+          ),
+        );
       }
     } catch (e) {
       if (!context.mounted) return;
@@ -97,8 +128,16 @@ class RoomsTab extends ConsumerWidget {
     final isLocked = report.isLocked;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
+        HairlineCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: StorageQuotaBar(
+            usedBytes: report.estimatedStorageBytes,
+            photoCount: report.totalPhotos,
+          ),
+        ),
+        const SizedBox(height: 16),
         SectionHeader(
           title: '分房间检查清单',
           subtitle: report.mode == InspectionMode.moveIn
@@ -189,16 +228,20 @@ class RoomsTab extends ConsumerWidget {
                       onPickGallery: () => _attachPhoto(
                         context,
                         ref,
+                        report,
                         room.id,
                         room.items[i].id,
+                        room.items[i].photos.length,
                         report.mode,
                         ImageSource.gallery,
                       ),
                       onPickCamera: () => _attachPhoto(
                         context,
                         ref,
+                        report,
                         room.id,
                         room.items[i].id,
+                        room.items[i].photos.length,
                         report.mode,
                         ImageSource.camera,
                       ),
@@ -396,15 +439,35 @@ class _PhotoThumbnail extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Image.memory(
-                base64Decode(photo.base64Data),
-                height: 76,
-                width: 112,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const SizedBox(
-                  height: 76,
-                  child: Center(child: Icon(Icons.broken_image_outlined, size: 20)),
-                ),
+              Builder(
+                builder: (_) {
+                  final Uint8List? imgBytes =
+                      MediaValidator.safeBase64Decode(photo.base64Data);
+                  if (imgBytes == null) {
+                    return const SizedBox(
+                      height: 76,
+                      width: 112,
+                      child: Center(
+                        child: Icon(Icons.broken_image_outlined,
+                            size: 20, color: AppColors.damaged),
+                      ),
+                    );
+                  }
+                  return Image.memory(
+                    imgBytes,
+                    height: 76,
+                    width: 112,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const SizedBox(
+                      height: 76,
+                      width: 112,
+                      child: Center(
+                        child: Icon(Icons.broken_image_outlined,
+                            size: 20, color: AppColors.damaged),
+                      ),
+                    ),
+                  );
+                },
               ),
               if (canDelete)
                 Positioned(

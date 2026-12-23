@@ -62,12 +62,15 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
       await pdfService.sharePdf(result, 'yajinshield-report-$dateTag.pdf');
       if (mounted) {
         setState(() => _lastFontNotice = result.fontSource);
+        final skipNote = result.skippedPhotos > 0
+            ? '（已安全跳过 ${result.skippedPhotos} 张不兼容/损坏图片）'
+            : '';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               result.usedFallbackFont
-                  ? 'PDF 已导出（离线默认字体回退；置入 NotoSansSC-Regular.ttf 可完整显示中文）'
-                  : 'PDF 报告已生成（${result.fontSource}）',
+                  ? 'PDF 已导出$skipNote（离线默认字体回退）'
+                  : 'PDF 报告已生成$skipNote（${result.fontSource}）',
             ),
           ),
         );
@@ -121,14 +124,26 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
 
   Future<void> _importJson() async {
     try {
-      final imported = await ref.read(mediaServiceProvider).importJsonBackup();
-      if (imported == null) return;
-      ref.read(inspectionProvider.notifier).replaceReport(imported);
-      if (mounted) {
+      final outcome =
+          await ref.read(mediaServiceProvider).importJsonBackupValidated();
+      if (outcome.cancelled) return;
+      if (!mounted) return;
+      if (outcome.report == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已导入 JSON 备份并覆盖当前记录')),
+          SnackBar(
+            content: Text(outcome.errorMessage ?? '导入失败，请检查文件格式'),
+            duration: const Duration(seconds: 4),
+          ),
         );
+        return;
       }
+      ref.read(inspectionProvider.notifier).replaceReport(outcome.report!);
+      final warn = outcome.warnings.isNotEmpty
+          ? '；提示：${outcome.warnings.first}'
+          : '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已导入 JSON 备份并覆盖当前记录$warn')),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -144,7 +159,7 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
     final controller = ref.read(inspectionProvider.notifier);
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
       children: [
         // Lock banner
         HairlineCard(
