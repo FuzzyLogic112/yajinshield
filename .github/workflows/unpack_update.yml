@@ -1,0 +1,44 @@
+name: Unpack Update Bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/unpack_update.yml
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unpack yajinshield_update_bundle.txt
+        run: |
+          python3 - << 'EOF'
+          import base64, json
+          from pathlib import Path
+          bundle = json.loads(Path("yajinshield_update_bundle.txt").read_text(encoding="utf-8"))
+          for rel, b64 in bundle.items():
+              p = Path(rel)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_bytes(base64.b64decode(b64))
+              print("Unpacked:", rel)
+          EOF
+          rm -f yajinshield_update_bundle.txt .github/workflows/unpack_update.yml
+      - name: Commit and push unpacked files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: pure-Dart image processor, validator, and Rose Mist liquid-glass theme"
+          git push origin main
+      - name: Trigger Multi-Platform Build & Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run release.yml --ref main
