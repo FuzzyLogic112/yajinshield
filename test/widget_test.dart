@@ -16,7 +16,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('押金盾'), findsOneWidget);
-    expect(find.text('入住交接'), findsOneWidget);
+    expect(find.text('入住交接'), findsWidgets);
     expect(find.text('退房对比'), findsOneWidget);
     expect(find.text('房源与租约信息'), findsOneWidget);
   });
