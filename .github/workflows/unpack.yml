@@ -1,0 +1,44 @@
+name: Unpack YajinShield
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/unpack.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unpack project files from UTF-8 bundle
+        run: |
+          python3 - << 'PYEOF'
+          import json, pathlib
+          bundle = pathlib.Path("yajinshield_bundle.txt")
+          if not bundle.exists():
+              raise SystemExit("yajinshield_bundle.txt not found")
+          data = json.loads(bundle.read_text(encoding="utf-8"))
+          for rel, content in data.items():
+              dest = pathlib.Path(rel)
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_text(content, encoding="utf-8")
+          print(f"Extracted {len(data)} files")
+          PYEOF
+          rm -f yajinshield_bundle.txt .github/workflows/unpack.yml
+      - name: Commit and push unpacked repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: initial Flutter multi-platform release for YajinShield"
+          git push origin main
+      - name: Trigger Multi-Platform Release workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run release.yml --ref main
