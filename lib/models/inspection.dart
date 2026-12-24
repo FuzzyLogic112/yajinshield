@@ -171,18 +171,22 @@ class UtilityMeter {
   final String moveOutReading;
   final String note;
 
-  /// Returns `退房 - 入住` if both values are valid numbers, otherwise null.
+  /// Returns `退房 - 入住` if both values are finite valid numbers, otherwise null.
   double? get delta {
     final start = double.tryParse(moveInReading.trim());
     final end = double.tryParse(moveOutReading.trim());
-    if (start == null || end == null) return null;
+    if (start == null || end == null || !start.isFinite || !end.isFinite) {
+      return null;
+    }
     return end - start;
   }
 
   String get formattedDelta {
     final d = delta;
     if (d == null) return '—';
-    final rounded = d.toStringAsFixed(d.truncateToDouble() == d ? 0 : 2);
+    final normalized = (d * 100).round() / 100;
+    final isWhole = (normalized - normalized.truncateToDouble()).abs() < 1e-9;
+    final rounded = normalized.toStringAsFixed(isWhole ? 0 : 2);
     return '$rounded $unit';
   }
 
@@ -551,13 +555,34 @@ class InspectionReport {
 
   /// Estimates serialized UTF-8 byte footprint for live storage quota feedback.
   int get estimatedStorageBytes {
-    int total = 1024; // metadata/structure overhead
+    int total = 512;
+    total += (meta.address.length +
+            meta.unit.length +
+            meta.landlordName.length +
+            meta.landlordPhone.length +
+            meta.tenantName.length +
+            meta.tenantPhone.length +
+            meta.monthlyRent.length +
+            meta.depositAmount.length +
+            meta.leaseStart.length +
+            meta.leaseEnd.length +
+            meta.moveInDate.length +
+            meta.moveOutDate.length +
+            meta.remarks.length) *
+        3;
+    for (final m in meters) {
+      total += 160 + (m.name.length + m.unit.length + m.meterNo.length + m.note.length) * 3;
+    }
+    for (final k in keys) {
+      total += 120 + (k.name.length + k.note.length) * 3;
+    }
     for (final room in rooms) {
-      total += 128;
+      total += 128 + room.name.length * 3;
       for (final item in room.items) {
-        total += 192 + item.moveInNote.length * 3 + item.moveOutNote.length * 3;
+        total += 192 +
+            (item.name.length + item.moveInNote.length + item.moveOutNote.length) * 3;
         for (final p in item.photos) {
-          total += p.base64Data.length + 160;
+          total += p.base64Data.length + p.caption.length * 3 + 180;
         }
       }
     }
@@ -565,6 +590,9 @@ class InspectionReport {
     total += (signatures.tenantPngBase64?.length ?? 0);
     return total;
   }
+
+  List<UtilityMeter> get negativeMeters =>
+      meters.where((m) => (m.delta ?? 0) < 0).toList();
 
   List<KeyItem> get missingKeys =>
       keys.where((k) => k.moveOutCount < k.moveInCount).toList();

@@ -52,9 +52,19 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
         .unlockRecord(clearSignatures: choice == 'clear');
   }
 
+  void _showSnack(String text, {int seconds = 4}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(content: Text(text), duration: Duration(seconds: seconds)),
+    );
+  }
+
   Future<void> _exportPdf() async {
     setState(() => _exportingPdf = true);
     try {
+      await ref.read(inspectionProvider.notifier).flushSave();
       final report = ref.read(inspectionProvider);
       final pdfService = ref.read(pdfServiceProvider);
       final result = await pdfService.buildReport(report);
@@ -65,22 +75,14 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
         final skipNote = result.skippedPhotos > 0
             ? '（已安全跳过 ${result.skippedPhotos} 张不兼容/损坏图片）'
             : '';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result.usedFallbackFont
-                  ? 'PDF 已导出$skipNote（离线默认字体回退）'
-                  : 'PDF 报告已生成$skipNote（${result.fontSource}）',
-            ),
-          ),
+        _showSnack(
+          result.usedFallbackFont
+              ? 'PDF 已导出$skipNote（离线默认字体回退）'
+              : 'PDF 报告已生成$skipNote（${result.fontSource}）',
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF 导出失败：$e')),
-        );
-      }
+      _showSnack('PDF 导出失败：$e');
     } finally {
       if (mounted) setState(() => _exportingPdf = false);
     }
@@ -106,50 +108,48 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
 
   Future<void> _exportJson() async {
     try {
+      await ref.read(inspectionProvider.notifier).flushSave();
       final report = ref.read(inspectionProvider);
       final saved = await ref.read(mediaServiceProvider).exportJsonBackup(report);
       if (mounted && saved != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('JSON 备份已导出：$saved')),
-        );
+        _showSnack('JSON 备份已导出：$saved');
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出备份失败：$e')),
-        );
-      }
+      _showSnack('导出备份失败：$e');
     }
   }
 
   Future<void> _importJson() async {
+    if (ref.read(inspectionProvider).isLocked) {
+      _showSnack('当前记录已锁定，请先解锁后再导入 JSON 备份');
+      return;
+    }
     try {
       final outcome =
           await ref.read(mediaServiceProvider).importJsonBackupValidated();
       if (outcome.cancelled) return;
       if (!mounted) return;
       if (outcome.report == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(outcome.errorMessage ?? '导入失败，请检查文件格式'),
-            duration: const Duration(seconds: 4),
-          ),
+        _showSnack(outcome.errorMessage ?? '导入失败，请检查文件格式');
+        return;
+      }
+      final saveRes = await ref
+          .read(inspectionProvider.notifier)
+          .replaceReport(outcome.report!);
+      if (!mounted) return;
+      if (saveRes != null && !saveRes.success) {
+        _showSnack(
+          saveRes.errorMessage ?? '已载入内存，但超出本地存储 4.5 MB 上限无法持久化，刷新后将丢失！',
+          seconds: 6,
         );
         return;
       }
-      ref.read(inspectionProvider.notifier).replaceReport(outcome.report!);
       final warn = outcome.warnings.isNotEmpty
           ? '；提示：${outcome.warnings.first}'
           : '';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已导入 JSON 备份并覆盖当前记录$warn')),
-      );
+      _showSnack('已导入 JSON 备份并覆盖当前记录$warn');
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导入失败，请检查文件格式：$e')),
-        );
-      }
+      _showSnack('导入失败，请检查文件格式：$e');
     }
   }
 
@@ -301,9 +301,9 @@ class _SignExportTabState extends ConsumerState<SignExportTab> {
                     label: const Text('导出 JSON 备份'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: _importJson,
+                    onPressed: report.isLocked ? null : _importJson,
                     icon: const Icon(Icons.upload_file_outlined, size: 18),
-                    label: const Text('导入 JSON 备份'),
+                    label: Text(report.isLocked ? '导入 JSON（需先解锁）' : '导入 JSON 备份'),
                   ),
                 ],
               ),

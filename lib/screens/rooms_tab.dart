@@ -95,7 +95,9 @@ class RoomsTab extends ConsumerWidget {
       if (!context.mounted) return;
 
       if (!outcome.isSuccess) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(outcome.errorMessage ?? '图片校验失败，无法添加'),
             duration: const Duration(seconds: 4),
@@ -106,7 +108,9 @@ class RoomsTab extends ConsumerWidget {
 
       ref.read(inspectionProvider.notifier).addPhoto(roomId, itemId, outcome.photo!);
       if (outcome.warnings.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text('已添加，提示：${outcome.warnings.first}'),
             duration: const Duration(seconds: 4),
@@ -115,7 +119,9 @@ class RoomsTab extends ConsumerWidget {
       }
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
         SnackBar(content: Text('添加照片失败：$e')),
       );
     }

@@ -17,6 +17,9 @@ class OverviewTab extends ConsumerWidget {
     final controller = ref.read(inspectionProvider.notifier);
     final worsened = report.worsenedItems;
     final missingKeys = report.missingKeys;
+    final negativeMeters = report.negativeMeters;
+    final hasAnomalies =
+        worsened.isNotEmpty || missingKeys.isNotEmpty || negativeMeters.isNotEmpty;
     final meta = report.meta;
     final isLocked = report.isLocked;
 
@@ -51,7 +54,7 @@ class OverviewTab extends ConsumerWidget {
         // Move-out dispute summary
         if (report.mode == InspectionMode.moveOut) ...[
           HairlineCard(
-            borderColor: worsened.isNotEmpty || missingKeys.isNotEmpty
+            borderColor: hasAnomalies
                 ? AppColors.damaged.withAlpha(90)
                 : AppColors.hairline,
             child: Column(
@@ -60,24 +63,24 @@ class OverviewTab extends ConsumerWidget {
                 Row(
                   children: [
                     Icon(
-                      worsened.isEmpty && missingKeys.isEmpty
+                      !hasAnomalies
                           ? Icons.verified_outlined
                           : Icons.report_problem_outlined,
                       size: 18,
-                      color: worsened.isEmpty && missingKeys.isEmpty
+                      color: !hasAnomalies
                           ? AppColors.good
                           : AppColors.damaged,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        worsened.isEmpty && missingKeys.isEmpty
+                        !hasAnomalies
                             ? '退房对比无恶化项，可正常推进押金退还'
-                            : '发现 ${worsened.length} 项设施变差、${missingKeys.length} 类钥匙/卡缺口',
+                            : '发现 ${worsened.length} 项设施变差、${missingKeys.length} 类钥匙/卡缺口${negativeMeters.isNotEmpty ? '、${negativeMeters.length} 项抄表读数异常' : ''}',
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
-                          color: worsened.isEmpty && missingKeys.isEmpty
+                          color: !hasAnomalies
                               ? AppColors.good
                               : AppColors.damaged,
                         ),
@@ -88,7 +91,22 @@ class OverviewTab extends ConsumerWidget {
                 if (worsened.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   const Divider(),
-                  const SizedBox(height: 10),
+                  if (negativeMeters.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  ...negativeMeters.map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '抄表异常：${m.name}退房读数低于入住（${m.moveInReading} → ${m.moveOutReading}，差值 ${m.formattedDelta}），请核对是否录错',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.damaged,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
                   ...worsened.map(
                     (entry) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -144,6 +162,21 @@ class OverviewTab extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         '钥匙/卡缺口：${k.name}（入住 ${k.moveInCount} → 退房 ${k.moveOutCount}）',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.damaged,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (negativeMeters.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  ...negativeMeters.map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '抄表异常：${m.name}退房读数低于入住（${m.moveInReading} → ${m.moveOutReading}，差值 ${m.formattedDelta}），请核对是否录错',
                         style: const TextStyle(
                           fontSize: 13,
                           color: AppColors.damaged,
@@ -214,19 +247,20 @@ class OverviewTab extends ConsumerWidget {
                     meta.unit,
                     (v) => controller.updateMeta(meta.copyWith(unit: v)),
                     hint: '例：3 号楼 1202 室',
-                  ),
-                  field(
-                    'deposit',
-                    '押金金额（元）',
-                    meta.depositAmount,
-                    (v) => controller.updateMeta(meta.copyWith(depositAmount: v)),
-                    hint: '例：6800',
+                    fullWidth: true,
                   ),
                   field(
                     'rent',
                     '月租金（元）',
                     meta.monthlyRent,
                     (v) => controller.updateMeta(meta.copyWith(monthlyRent: v)),
+                    hint: '例：6800',
+                  ),
+                  field(
+                    'deposit',
+                    '押金金额（元）',
+                    meta.depositAmount,
+                    (v) => controller.updateMeta(meta.copyWith(depositAmount: v)),
                     hint: '例：6800',
                   ),
                   field(

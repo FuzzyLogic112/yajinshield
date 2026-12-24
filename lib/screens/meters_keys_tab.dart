@@ -134,15 +134,17 @@ class _MeterCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: negative ? AppColors.damagedSoft : AppColors.accentSoft,
+                  color: negative ? AppColors.damagedSoft : AppColors.goodSoft,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  '用量：${meter.formattedDelta}',
+                  negative
+                      ? '读数异常：${meter.formattedDelta}'
+                      : '用量：${meter.formattedDelta}',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: negative ? AppColors.damaged : AppColors.accent,
+                    color: negative ? AppColors.damaged : AppColors.good,
                   ),
                 ),
               ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,51 +14,117 @@ final storageServiceProvider = Provider<StorageService>((ref) => StorageService(
 final mediaServiceProvider = Provider<MediaService>((ref) => MediaService());
 final pdfServiceProvider = Provider<PdfService>((ref) => PdfService());
 
+/// Exposes the latest local persistence outcome (errors/warnings) so the UI
+/// never fails silently when approaching or exceeding the 4.5 MB storage cap.
+final storageSaveResultProvider = StateProvider<StorageSaveResult?>((ref) => null);
+
 final inspectionProvider =
     StateNotifierProvider<InspectionController, InspectionReport>((ref) {
   final storage = ref.watch(storageServiceProvider);
-  return InspectionController(storage);
+  return InspectionController(
+    storage,
+    onSaveResult: (result) {
+      ref.read(storageSaveResultProvider.notifier).state = result;
+    },
+  );
 });
 
 class InspectionController extends StateNotifier<InspectionReport> {
-  InspectionController(this._storage) : super(InspectionReport.empty()) {
+  InspectionController(
+    this._storage, {
+    void Function(StorageSaveResult)? onSaveResult,
+    Duration saveDebounce = const Duration(milliseconds: 350),
+  })  : _onSaveResult = onSaveResult,
+        _saveDebounce = saveDebounce,
+        super(InspectionReport.empty()) {
     _hydrate();
   }
 
   final StorageService _storage;
+  final void Function(StorageSaveResult)? _onSaveResult;
+  final Duration _saveDebounce;
+
+  Timer? _debounceTimer;
+  bool _hasLocalEdits = false;
+  StorageSaveResult? _lastSaveResult;
+
+  StorageSaveResult? get lastSaveResult => _lastSaveResult;
 
   Future<void> _hydrate() async {
     final loaded = await _storage.loadReport();
-    if (loaded != null && mounted) {
+    if (loaded != null && mounted && !_hasLocalEdits) {
       state = loaded;
     }
   }
 
-  void _commit(InspectionReport next) {
+  Future<StorageSaveResult> _persistNow(InspectionReport report) async {
+    final res = await _storage.saveReport(report);
+    _lastSaveResult = res;
+    if (mounted) {
+      _onSaveResult?.call(res);
+    }
+    return res;
+  }
+
+  /// Flushes any pending debounced save immediately (useful in tests or before export).
+  Future<StorageSaveResult> flushSave() async {
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
+    return _persistNow(state);
+  }
+
+  void _commit(InspectionReport next, {bool immediate = true}) {
+    _hasLocalEdits = true;
     final stamped = next.copyWith(updatedAt: DateTime.now().toIso8601String());
     state = stamped;
-    _storage.saveReport(stamped);
+    _debounceTimer?.cancel();
+    if (immediate || _saveDebounce == Duration.zero) {
+      unawaited(_persistNow(stamped));
+    } else {
+      _debounceTimer = Timer(_saveDebounce, () {
+        if (mounted) {
+          unawaited(_persistNow(state));
+        }
+      });
+    }
   }
 
-  void setMode(InspectionMode mode) {
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
+
+  bool setMode(InspectionMode mode) {
+    if (state.isLocked) return false;
     _commit(state.copyWith(mode: mode));
+    return true;
   }
 
-  void loadDemoData() {
+  bool loadDemoData() {
+    if (state.isLocked) return false;
     _commit(InspectionReport.demo());
+    return true;
   }
 
-  void resetEmpty() {
+  bool resetEmpty() {
+    if (state.isLocked) return false;
     _commit(InspectionReport.empty());
+    return true;
   }
 
-  void replaceReport(InspectionReport report) {
-    _commit(report);
+  Future<StorageSaveResult?> replaceReport(InspectionReport report) async {
+    if (state.isLocked) return null;
+    _hasLocalEdits = true;
+    _debounceTimer?.cancel();
+    final stamped = report.copyWith(updatedAt: DateTime.now().toIso8601String());
+    state = stamped;
+    return _persistNow(stamped);
   }
 
   void updateMeta(PropertyMeta meta) {
     if (state.isLocked) return;
-    _commit(state.copyWith(meta: meta));
+    _commit(state.copyWith(meta: meta), immediate: false);
   }
 
   void updateMeter(UtilityMeter updated) {
@@ -64,7 +132,7 @@ class InspectionController extends StateNotifier<InspectionReport> {
     final meters = state.meters
         .map((m) => m.id == updated.id ? updated : m)
         .toList(growable: false);
-    _commit(state.copyWith(meters: meters));
+    _commit(state.copyWith(meters: meters), immediate: false);
   }
 
   void updateKey(KeyItem updated) {
@@ -145,7 +213,7 @@ class InspectionController extends StateNotifier<InspectionReport> {
         items: room.items.map((i) => i.id == updated.id ? updated : i).toList(),
       );
     }).toList();
-    _commit(state.copyWith(rooms: nextRooms));
+    _commit(state.copyWith(rooms: nextRooms), immediate: false);
   }
 
   void addPhoto(String roomId, String itemId, PhotoAttachment photo) {

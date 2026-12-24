@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/inspection.dart';
+import 'file_writer.dart';
 import 'image_processor.dart';
 import 'media_validator.dart';
 
@@ -55,12 +57,13 @@ class MediaService {
     required int currentReportBytes,
     String caption = '',
   }) async {
-    final file = await _picker.pickImage(
-      source: source,
-      maxWidth: 1600,
-      maxHeight: 1600,
-      imageQuality: 80,
-    );
+    // Do NOT pass maxWidth/maxHeight/imageQuality to ImagePicker:
+    // on Web that causes browser canvas pre-transcoding, which bypasses
+    // MediaValidator (SVG/truncated-file checks) and turns transparent PNGs
+    // with .jpg extensions into black-background JPEGs.
+    // All scaling, EXIF baking, white-matte flattening, and compression are
+    // performed deterministically by ImageProcessor below.
+    final file = await _picker.pickImage(source: source);
     if (file == null) {
       return const MediaPickOutcome(cancelled: true);
     }
@@ -115,7 +118,10 @@ class MediaService {
       );
     }
 
-    final notices = <String>[...processed.notes];
+    final notices = <String>[
+      ...validation.warnings.where((w) => w.contains('文件后缀为')),
+      ...processed.notes,
+    ];
     if (currentReportBytes + compressedB64Len >
         MediaValidator.storageWarningBytes) {
       final nextMb =
@@ -164,6 +170,7 @@ class MediaService {
   }
 
   /// Opens a cross-platform save dialog or browser download to export JSON backup.
+  /// Returns null when the user cancels the save dialog on native/desktop platforms.
   Future<String?> exportJsonBackup(InspectionReport report) async {
     final content = report.toPrettyJson();
     final bytes = Uint8List.fromList(utf8.encode(content));
@@ -177,7 +184,15 @@ class MediaService {
       allowedExtensions: const ['json'],
       bytes: bytes,
     );
-    return outputPath ?? fileName;
+    if (kIsWeb) {
+      // On Web, FilePicker.saveFile triggers a direct browser download and returns null.
+      return fileName;
+    }
+    if (outputPath == null || outputPath.trim().isEmpty) {
+      return null;
+    }
+    await ensureFileWritten(outputPath, bytes);
+    return outputPath;
   }
 
   /// Lets the user select a JSON backup file and validates structure, size,

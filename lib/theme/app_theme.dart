@@ -65,7 +65,9 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: Colors.transparent,
       dividerColor: AppColors.hairline.withAlpha(190),
+      fontFamily: 'NotoSansSC',
       fontFamilyFallback: const [
+        'NotoSansSC',
         'PingFang SC',
         'Hiragino Sans GB',
         'Microsoft YaHei',
@@ -83,6 +85,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         titleTextStyle: TextStyle(
+          fontFamily: 'NotoSansSC',
           color: AppColors.ink,
           fontSize: 17,
           fontWeight: FontWeight.w600,
@@ -121,12 +124,14 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.ink,
           foregroundColor: Colors.white,
+          iconColor: Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
+            fontFamily: 'NotoSansSC',
             fontSize: 14,
             fontWeight: FontWeight.w500,
             letterSpacing: -0.1,
@@ -143,6 +148,7 @@ abstract final class AppTheme {
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
+            fontFamily: 'NotoSansSC',
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -152,12 +158,13 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: AppColors.accent,
           textStyle: const TextStyle(
+            fontFamily: 'NotoSansSC',
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: const Color(0xF5FBF6F8),
         elevation: 8,
         shape: RoundedRectangleBorder(
@@ -173,7 +180,11 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.ink,
-        contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'NotoSansSC',
+          color: Colors.white,
+          fontSize: 13,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

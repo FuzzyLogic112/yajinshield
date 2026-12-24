@@ -236,7 +236,7 @@ class PdfService {
                       (entry) => pw.Padding(
                         padding: const pw.EdgeInsets.only(bottom: 3),
                         child: pw.Text(
-                          '• [${entry.roomName}] ${entry.item.name}：${entry.item.moveInCondition.label} → ${entry.item.moveOutCondition.label}${entry.item.moveOutNote.isNotEmpty ? '（${entry.item.moveOutNote}）' : ''}',
+                          '- [${entry.roomName}] ${entry.item.name}：${entry.item.moveInCondition.label} → ${entry.item.moveOutCondition.label}${entry.item.moveOutNote.isNotEmpty ? '（${entry.item.moveOutNote}）' : ''}',
                           style: const pw.TextStyle(fontSize: 9, color: ink),
                         ),
                       ),
@@ -246,7 +246,7 @@ class PdfService {
                     pw.SizedBox(height: 4),
                     ...missingKeys.map(
                       (key) => pw.Text(
-                        '• [钥匙/卡] ${key.name}：入住 ${key.moveInCount} → 退房 ${key.moveOutCount}（差额 ${key.diff}）',
+                        '- [钥匙/卡] ${key.name}：入住 ${key.moveInCount} → 退房 ${key.moveOutCount}（差额 ${key.diff}）',
                         style: const pw.TextStyle(fontSize: 9, color: danger),
                       ),
                     ),
