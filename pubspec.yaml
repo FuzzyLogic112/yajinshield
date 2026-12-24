@@ -1,7 +1,7 @@
 name: yajinshield
 description: 押金盾 · 租房交接留证 — Open-source offline-first rental move-in/move-out inspection app in Flutter (Android, iOS, Windows, macOS, Linux, Web).
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
