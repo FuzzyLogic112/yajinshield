@@ -178,12 +178,13 @@ class UtilityMeter {
     if (start == null || end == null || !start.isFinite || !end.isFinite) {
       return null;
     }
-    return end - start;
+    final difference = end - start;
+    return difference.isFinite ? difference : null;
   }
 
   String get formattedDelta {
     final d = delta;
-    if (d == null) return '—';
+    if (d == null || !(d * 100).isFinite) return '—';
     final normalized = (d * 100).round() / 100;
     final isWhole = (normalized - normalized.truncateToDouble()).abs() < 1e-9;
     final rounded = normalized.toStringAsFixed(isWhole ? 0 : 2);

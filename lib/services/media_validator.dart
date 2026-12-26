@@ -558,6 +558,38 @@ abstract final class MediaValidator {
       );
     }
 
+    // The model filters out non-object entries. Reject these before an
+    // import can replace an existing report with a partial copy.
+    bool validRecords(Map<String, dynamic> parent, List<String> path) {
+      final field = path.first;
+      if (!parent.containsKey(field)) return true;
+      final entries = parent[field];
+      if (entries is! List) return false;
+      final ids = <String>{};
+      for (final entry in entries) {
+        if (entry is! Map<String, dynamic>) return false;
+        final id = entry['id'];
+        if (id != null &&
+            (id is! String || id.trim().isEmpty || !ids.add(id))) {
+          return false;
+        }
+        if (path.length > 1 && !validRecords(entry, path.sublist(1))) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if ((decoded.containsKey('meta') && decoded['meta'] is! Map) ||
+        !validRecords(decoded, const ['rooms', 'items', 'photos']) ||
+        !validRecords(decoded, const ['meters']) ||
+        !validRecords(decoded, const ['keys'])) {
+      return const JsonValidationResult(
+        isValid: false,
+        errorMessage: '备份记录结构异常或存在重复编号，已取消导入，请核对原始备份。',
+      );
+    }
+
     if (bytes.length > storageHardLimitBytes) {
       warnings.add('导入文件体积较大，本地浏览器存储可能无法完整持久化。');
     }
