@@ -5,6 +5,19 @@ import 'package:yajinshield/models/inspection.dart';
 
 void main() {
   group('UtilityMeter delta calculation', () {
+    test('overflow in the difference or rounding never breaks the report', () {
+      const meter = UtilityMeter(
+        id: 'extreme',
+        name: '水表',
+        unit: '吨',
+        moveInReading: '-1e308',
+        moveOutReading: '1e308',
+      );
+      expect(meter.delta, isNull);
+      expect(meter.formattedDelta, '—');
+      expect(meter.copyWith(moveInReading: '0').formattedDelta, '—');
+    });
+
     test('calculates positive numeric delta accurately', () {
       const meter = UtilityMeter(
         id: 'm1',

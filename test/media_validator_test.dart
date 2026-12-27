@@ -31,6 +31,22 @@ Uint8List _minimalPngBytes({bool withIend = true}) {
 }
 
 void main() {
+  test('reject malformed nested backup records instead of silently dropping them', () {
+    for (final raw in [
+      '{"rooms":[null]}',
+      '{"meters":[42]}',
+      '{"meta":{},"keys":[false]}',
+      '{"rooms":[{"items":["lost"]}]}',
+      '{"rooms":[{"items":[{"photos":[1]}]}]}',
+      '{"rooms":[{"id":"a"},{"id":"a"}]}',
+      '{"rooms":[{"items":[{"id":"x"},{"id":"x"}]}]}',
+    ]) {
+      final bytes = Uint8List.fromList(utf8.encode(raw));
+      expect(MediaValidator.validateJsonBackupBytes(bytes).isValid, isFalse,
+          reason: raw);
+    }
+  });
+
   group('MediaValidator magic-byte format detection', () {
     test('detects JPEG and extracts dimensions', () {
       final bytes = _minimalJpegBytes();
